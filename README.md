@@ -29,6 +29,10 @@ print(global.count())  -- 2
 global.remove("myKey")
 global.removeAll()
 
+-- These will raise errors (invalid types):
+-- global.set("func", function() end)  -- ERROR: cannot store functions
+-- global.set("meta", setmetatable({}, {}))  -- ERROR: cannot store tables with metatables
+
 -- Unswappable storage (secure, mlock'd memory, strings only)
 global.unswappableSet("apiKey", "secret-api-key-value")
 global.unswappableSet("password", "super-secret-password")
@@ -47,10 +51,14 @@ Up to date reference in the console: `help.hs._dtc.global`
 
 ### Regular Storage
 
-- Stores any Lua value (strings, numbers, tables, booleans, etc.) as NSObject instances
+- Stores simple Lua values (strings, numbers, simple tables, booleans) as NSObject instances
 - Thread-safe access with pthread read-write locks
 - Values can be swapped to disk by the OS
 - Not suitable for sensitive data
+- **Storage persists across Hammerspoon configuration reloads** (same process)
+- **CANNOT store**: functions, closures, userdata, threads, or tables with metatables
+- These types contain Lua state references that become invalid after reload
+- Attempting to store invalid types will raise an error
 
 ### Unswappable Storage
 

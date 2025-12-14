@@ -22,18 +22,21 @@ static void initializeRegularStorageIfNeeded(void) {
 
 /// hs._dtc.global.set(key, value) -> boolean
 /// Function
-/// Store any NSObject value in regular (swappable) memory
+/// Store a simple Lua value in regular (swappable) memory
 ///
 /// Parameters:
 ///  * key - String key to store the value under
-///  * value - Any Lua value (string, number, table, boolean, etc.)
+///  * value - A simple Lua value (string, number, table without metatable, boolean)
 ///
 /// Returns:
 ///  * true if successful, false otherwise
 ///
 /// Notes:
 ///  * This is NOT secure - values can be swapped to disk
-///  * Values are stored as NSObject instances
+///  * Storage persists across Hammerspoon config reloads (same process)
+///  * **CANNOT** store functions, closures, userdata, threads, or tables with metatables
+///  * These types contain references to the Lua state and become invalid on reload
+///  * Attempting to store invalid types will raise an error
 ///  * Setting nil removes the key
 static int global_set(lua_State *L) {
   LuaSkin *skin = [LuaSkin sharedWithState:L];
@@ -53,6 +56,22 @@ static int global_set(lua_State *L) {
     pthread_rwlock_unlock(&regularStorageLock);
     lua_pushboolean(L, YES);
     return 1;
+  }
+
+  int valueType = lua_type(L, 2);
+  if (valueType == LUA_TFUNCTION || valueType == LUA_TUSERDATA || valueType == LUA_TTHREAD) {
+    luaL_error(L, "cannot store functions, userdata, or threads - they become invalid on config reload");
+    return 0;
+  }
+
+  if (valueType == LUA_TTABLE) {
+    lua_pushvalue(L, 2);
+    if (lua_getmetatable(L, -1)) {
+      lua_pop(L, 2);
+      luaL_error(L, "cannot store tables with metatables - metatables become invalid on config reload");
+      return 0;
+    }
+    lua_pop(L, 1);
   }
 
   id value = [skin toNSObjectAtIndex:2];
