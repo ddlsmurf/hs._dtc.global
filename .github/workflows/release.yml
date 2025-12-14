@@ -44,11 +44,11 @@ jobs:
       - name: Package release
         run: |
           cd root
-          mkdir -p release/hs/_dtc/xml
-          cp internal.so release/hs/_dtc/xml/
-          cp init.lua release/hs/_dtc/xml/
-          cp docs.json README.md markdown/hs.* release/hs/_dtc/xml/ || true
-          cd release && tar -czf ../hs._dtc.xml.tar.gz *
+          mkdir -p release/hs/_dtc/global
+          cp internal.so release/hs/_dtc/global/
+          cp init.lua release/hs/_dtc/global/
+          cp docs.json README.md markdown/hs.* release/hs/_dtc/global/ || true
+          cd release && tar -czf ../hs._dtc.global.tar.gz *
 
       - name: Create Release
         uses: softprops/action-gh-release@v1
@@ -57,7 +57,7 @@ jobs:
           name: Release ${{ github.sha }}
           draft: false
           prerelease: false
-          files: root/hs._dtc.xml.tar.gz
+          files: root/hs._dtc.global.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
