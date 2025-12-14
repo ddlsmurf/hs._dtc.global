@@ -43,8 +43,16 @@ static void wipeAndFreeBlock(UnswappableBlock *block) {
 }
 
 static void *allocateLockedBuffer(size_t length, size_t *outAllocSize) {
+    if (length == 0) {
+        return NULL;
+    }
+
     size_t pageSize = (size_t)getpagesize();
     size_t allocSize = ((length + pageSize - 1) / pageSize) * pageSize;
+
+    if (allocSize < length) {
+        return NULL;
+    }
 
     void *buffer = NULL;
     if (posix_memalign(&buffer, pageSize, allocSize) != 0) {
@@ -67,14 +75,23 @@ static void atexitHandler(void) {
         return;
     }
 
+    NSMutableArray<NSValue *> *blocksToWipe = [NSMutableArray new];
+
+    pthread_rwlock_wrlock(&storageLock);
     for (NSString *key in storage) {
         NSValue *value = storage[key];
+        if (value != nil) {
+            [blocksToWipe addObject:value];
+        }
+    }
+    [storage removeAllObjects];
+    pthread_rwlock_unlock(&storageLock);
+
+    for (NSValue *value in blocksToWipe) {
         UnswappableBlock block;
         [value getValue:&block];
         wipeAndFreeBlock(&block);
     }
-
-    [storage removeAllObjects];
 }
 
 #pragma mark - Public API

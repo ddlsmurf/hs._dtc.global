@@ -137,7 +137,9 @@
     }
 
     os_unfair_lock_lock(&_lock);
-    if (_buffer != NULL && range.location + range.length <= _length) {
+    if (_buffer != NULL &&
+        range.location <= _length &&
+        range.length <= _length - range.location) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
         memcpy(buffer, (const char *)_buffer + range.location, range.length);
@@ -177,7 +179,9 @@
 - (NSData *)subdataWithRange:(NSRange)range {
     os_unfair_lock_lock(&_lock);
     DTCZeroingData *result = nil;
-    if (_buffer != NULL && range.location + range.length <= _length) {
+    if (_buffer != NULL &&
+        range.location <= _length &&
+        range.length <= _length - range.location) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
         result = [[DTCZeroingData alloc] initWithBytes:(const char *)_buffer + range.location
